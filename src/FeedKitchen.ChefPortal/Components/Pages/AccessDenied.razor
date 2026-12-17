@@ -1,0 +1,12 @@
+@page "/access-denied"
+
+<PageTitle>Chefs only</PageTitle>
+
+<h1>Chefs only</h1>
+
+<p>You are signed in, but only chefs can use the Chef Portal.</p>
+
+<form method="post" action="logout">
+    <AntiforgeryToken />
+    <button type="submit" class="btn btn-primary">Sign out</button>
+</form>

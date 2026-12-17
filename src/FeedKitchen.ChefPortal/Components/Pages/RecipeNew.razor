@@ -1,0 +1,71 @@
+@page "/recipe/new"
+@attribute [Authorize(Roles = ChefRole.Any)]
+@rendermode InteractiveServer
+
+@using FeedKitchen.ChefPortal.Models
+@using FeedKitchen.ChefPortal.Services
+@using FeedKitchen.Domain
+@using FeedKitchen.Domain.Recipes
+@using FeedKitchen.Repositories.Events
+@using FeedKitchen.Repositories.Recipes
+@using MongoDB.Bson
+@inject IRecipeRepository Recipes
+@inject ICurrentChef CurrentChef
+@inject NavigationManager Navigation
+
+<PageTitle>New recipe</PageTitle>
+
+<h1>New recipe</h1>
+
+<EditForm Model="form" OnValidSubmit="Save">
+    <DataAnnotationsValidator />
+
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="mb-3">
+        <label for="title" class="form-label">Title</label>
+        <InputText id="title" class="form-control" @bind-Value="form.Title" />
+        <ValidationMessage For="() => form.Title" />
+    </div>
+
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <InputTextArea id="description" class="form-control" rows="3" @bind-Value="form.Description" />
+        <ValidationMessage For="() => form.Description" />
+    </div>
+
+    <button type="submit" class="btn btn-primary" disabled="@saving">Create recipe</button>
+    <a class="btn btn-link" href="">Cancel</a>
+</EditForm>
+
+@code {
+    private readonly RecipeForm form = new();
+    private string? error;
+    private bool saving;
+
+    private async Task Save()
+    {
+        error = null;
+        saving = true;
+        try
+        {
+            var chef = await CurrentChef.Get();
+            var id = ObjectId.GenerateNewId().ToString();
+
+            await Recipes.Create(Recipe.Create(id, chef.Id, form.Title, form.Description), new EventMetadata(chef.Id));
+
+            Navigation.NavigateTo($"/recipe/{id}");
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

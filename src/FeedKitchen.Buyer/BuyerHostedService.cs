@@ -1,10 +1,11 @@
 using FeedKitchen.Buyer.Extensions;
 using FeedKitchen.Repositories;
+using FeedKitchen.Repositories.Recipes;
 
 namespace FeedKitchen.Buyer;
 
 public class BuyerHostedService(
-    RecipeRepository _recipeRepository,
+    IRecipeQueries _recipes,
     MenuRepository _menuRepository,
     ILogger<BuyerHostedService> _logger)
     : IHostedService, IDisposable
@@ -25,7 +26,7 @@ public class BuyerHostedService(
 
         try
         {
-            var recipes = await _recipeRepository.LoadActiveRecipes();
+            var recipes = await _recipes.GetActive();
             foreach (var recipe in recipes)
             {
                 foreach (var ingredient in recipe.Ingredients)

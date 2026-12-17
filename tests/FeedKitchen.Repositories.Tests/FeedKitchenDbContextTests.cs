@@ -18,10 +18,8 @@ public class FeedKitchenDbContextTests
         // building the model validates the entity configuration; no server is needed
         var model = context.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model;
 
-        model.FindEntityType(typeof(Recipe)).Should().NotBeNull();
-        model.FindEntityType(typeof(Ingredient)).Should().NotBeNull("ingredients are embedded in recipes");
+        // recipes and authors live on MongoDB.Driver (event store, projection); only these two are left on EF Core
         model.FindEntityType(typeof(Menu)).Should().NotBeNull();
         model.FindEntityType(typeof(Fixing)).Should().NotBeNull();
-        model.FindEntityType(typeof(Author)).Should().NotBeNull();
     }
 }

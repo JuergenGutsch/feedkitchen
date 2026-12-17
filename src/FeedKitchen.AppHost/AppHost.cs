@@ -19,6 +19,7 @@ builder.AddDotnetProject("FeedKitchen-ManagerPortal", "../FeedKitchen.ManagerPor
 
 builder.AddDotnetProject("FeedKitchen-ChefPortal", "../FeedKitchen.ChefPortal/FeedKitchen.ChefPortal.csproj")
     .WithReference(database)
+    .WithEnvironment("Doorman__Authority", doorman.GetEndpoint("https"))
     .WaitFor(database)
     .WaitFor(doorman)
     .WithHttpHealthCheck("/health");

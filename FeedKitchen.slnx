@@ -17,6 +17,7 @@
   <Folder Name="/src/">
     <Project Path="src/FeedKitchen.Buyer/FeedKitchen.Buyer.csproj" />
     <Project Path="src/FeedKitchen.ChefPortal/FeedKitchen.ChefPortal.csproj" />
+    <Project Path="src/FeedKitchen.Domain/FeedKitchen.Domain.csproj" />
     <Project Path="src/FeedKitchen.Doorman/FeedKitchen.Doorman.csproj" />
     <Project Path="src/FeedKitchen.Entities/FeedKitchen.Entities.csproj" />
     <Project Path="src/FeedKitchen.ManagerPortal/FeedKitchen.ManagerPortal.csproj" />
@@ -29,6 +30,7 @@
     <Project Path="tests/FeedKitchen.Buyer.Test/FeedKitchen.Buyer.Test.csproj" />
     <Project Path="tests/FeedKitchen.ChefPortal.Test/FeedKitchen.ChefPortal.Test.csproj" />
     <Project Path="tests/FeedKitchen.Doorman.Tests/FeedKitchen.Doorman.Tests.csproj" />
+    <Project Path="tests/FeedKitchen.Domain.Tests/FeedKitchen.Domain.Tests.csproj" />
     <Project Path="tests/FeedKitchen.Repositories.Tests/FeedKitchen.Repositories.Tests.csproj" />
     <Project Path="tests/Feedkitchen.Shared.Tests/Feedkitchen.Shared.Tests.csproj" />
     <Project Path="tests/FeedKitchen.Waiter.Tests/FeedKitchen.Waiter.Test.csproj" />

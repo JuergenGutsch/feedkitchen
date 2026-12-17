@@ -30,7 +30,8 @@ builder.Services.Configure<KestrelServerOptions>(options =>
 });
 
 builder.AddMongoDbContext<FeedKitchenDbContext>("feedkitchen");
-builder.Services.AddScoped<RecipeRepository>();
+builder.AddMongoDBClient("feedkitchen");
+builder.Services.AddRecipeQueries();
 
 var app = builder.Build();
 

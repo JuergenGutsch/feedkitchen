@@ -57,9 +57,30 @@ namespace IdentityServerHost.Quickstart.UI
                             new Claim(JwtClaimTypes.WebSite, "http://bob.com"),
                             new Claim(JwtClaimTypes.Address, JsonSerializer.Serialize(address), IdentityServerConstants.ClaimValueTypes.Json)
                         }
-                    }
+                    },
+                    // the chefs and the manager of FeedKitchen (username:password:role)
+                    FeedKitchenUser("chef-user1", "chef123", "chef", "chef no 1", "chef1@feedkitchen.example"),
+                    FeedKitchenUser("chef-user2", "chef123", "chef", "chef no 2", "chef2@feedkitchen.example"),
+                    FeedKitchenUser("manager-user", "manage123", "manager", "manager", "manager@feedkitchen.example"),
                 };
             }
+        }
+
+        private static TestUser FeedKitchenUser(string username, string password, string role, string name, string email)
+        {
+            return new TestUser
+            {
+                SubjectId = username,
+                Username = username,
+                Password = password,
+                Claims =
+                {
+                    new Claim(JwtClaimTypes.Name, name),
+                    new Claim(JwtClaimTypes.Email, email),
+                    new Claim(JwtClaimTypes.EmailVerified, "true", ClaimValueTypes.Boolean),
+                    new Claim(JwtClaimTypes.Role, role)
+                }
+            };
         }
     }
 }

@@ -1,14 +1,18 @@
-﻿@page "/"
+@page "/"
+@attribute [Authorize(Roles = ChefRole.Any)]
 
-@using FeedKitchen.Repositories
+@using FeedKitchen.Repositories.Recipes
 @using FeedKitchen.Shared.Models
-@inject RecipeRepository RecipeRepository
+@inject IRecipeQueries RecipeQueries
+@inject ICurrentChef CurrentChef
 
 <PageTitle>Chef Portal</PageTitle>
 
 <h1>Welcome to the Chef Portal</h1>
 
-<p>Please find your recipes here:</p>
+<p>@(isManager ? "All recipes of all chefs:" : "Please find your recipes here:")</p>
+
+<p><a class="btn btn-primary" href="recipe/new">New recipe</a></p>
 
 @if (recipes is null)
 {
@@ -25,6 +29,10 @@ else
             <tr>
                 <th>Id</th>
                 <th>Title</th>
+                @if (isManager)
+                {
+                    <th>Chef</th>
+                }
                 <th>Description</th>
                 <th>Last Update</th>
             </tr>
@@ -39,6 +47,10 @@ else
                     <td>
                         <NavLink class="nav-link" href="@($"/recipe/{recipe.Id}")">@recipe.Title</NavLink>
                     </td>
+                    @if (isManager)
+                    {
+                        <td>@recipe.Author.Name</td>
+                    }
                     <td>@recipe.Description</td>
                     <td>@recipe.LastUpdate</td>
                 </tr>
@@ -48,11 +60,17 @@ else
 }
 
 @code {
-    private IEnumerable<RecipeModel>? recipes;
+    private IReadOnlyList<RecipeModel>? recipes;
+    private bool isManager;
 
     protected override async Task OnInitializedAsync()
     {
-        recipes = await RecipeRepository.LoadActiveRecipes();
+        // chefs see their own recipes, managers see all
+        var chef = await CurrentChef.Get();
+        isManager = chef.IsManager;
+        recipes = chef.IsManager
+            ? await RecipeQueries.GetAll()
+            : await RecipeQueries.GetByAuthor(chef.Id);
     }
 }
 

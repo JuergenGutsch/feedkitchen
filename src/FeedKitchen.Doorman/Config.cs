@@ -2,6 +2,7 @@
 // See LICENSE in the project root for license information.
 
 
+using Duende.IdentityModel;
 using Duende.IdentityServer;
 using Duende.IdentityServer.Models;
 
@@ -14,6 +15,9 @@ public static class Config
         {
             new IdentityResources.OpenId(),
             new IdentityResources.Profile(),
+            new IdentityResources.Email(),
+            // the role of a user (chef, manager), so a portal can tell who may use it
+            new IdentityResource("roles", "Your roles", [JwtClaimTypes.Role]),
         };
 
     public static IEnumerable<ApiScope> ApiScopes =>
@@ -68,15 +72,17 @@ public static class Config
                 UpdateAccessTokenClaimsOnRefresh = true,
                 AlwaysIncludeUserClaimsInIdToken = true,
                 RedirectUris = {
-                    "https://localhost:5002/signin-oidc",
+                    "https://localhost:7075/signin-oidc",
                 },
                 PostLogoutRedirectUris = {
-                    "https://localhost:5002/signout-callback-oidc",
+                    "https://localhost:7075/signout-callback-oidc",
                 },
                 AllowedScopes = new List<string>
                 {
                     IdentityServerConstants.StandardScopes.OpenId,
                     IdentityServerConstants.StandardScopes.Profile,
+                    IdentityServerConstants.StandardScopes.Email,
+                    "roles",
                     IdentityServerConstants.StandardScopes.OfflineAccess
                 }
             },

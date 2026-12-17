@@ -1,0 +1,270 @@
+@page "/recipe/{id}"
+@attribute [Authorize(Roles = ChefRole.Any)]
+@rendermode InteractiveServer
+
+@using FeedKitchen.ChefPortal.Models
+@using FeedKitchen.ChefPortal.Services
+@using FeedKitchen.Domain
+@using FeedKitchen.Domain.Recipes
+@using FeedKitchen.Repositories.Events
+@using FeedKitchen.Repositories.Recipes
+@using FeedKitchen.Shared.Models
+@using MongoDB.Bson
+@inject IRecipeRepository Recipes
+@inject IRecipeQueries RecipeQueries
+@inject ICurrentChef CurrentChef
+
+<PageTitle>Recipe Details</PageTitle>
+
+@if (loading)
+{
+    <p>Loading recipe...</p>
+}
+else if (recipe is null)
+{
+    <p>Recipe not found.</p>
+}
+else
+{
+    <h1>@recipe.Title</h1>
+    <p class="text-muted">
+        By @recipe.Author.Name &middot; last update @recipe.LastUpdate
+    </p>
+
+    @if (message is not null)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <h4>Recipe</h4>
+    <EditForm Model="recipeForm" OnValidSubmit="SaveRecipe">
+        <DataAnnotationsValidator />
+        <div class="mb-3">
+            <label for="title" class="form-label">Title</label>
+            <InputText id="title" class="form-control" @bind-Value="recipeForm.Title" />
+            <ValidationMessage For="() => recipeForm.Title" />
+        </div>
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <InputTextArea id="description" class="form-control" rows="3" @bind-Value="recipeForm.Description" />
+            <ValidationMessage For="() => recipeForm.Description" />
+        </div>
+        <button type="submit" class="btn btn-primary">Save recipe</button>
+    </EditForm>
+
+    <h4 class="mt-4">Ingredients</h4>
+    @if (recipe.Ingredients.Count == 0)
+    {
+        <p>No ingredients yet.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Feed url</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ingredient in recipe.Ingredients)
+                {
+                    @if (editingId == ingredient.Id)
+                    {
+                        <tr>
+                            <td colspan="3">
+                                <EditForm Model="editForm" OnValidSubmit="SaveIngredient" class="row g-2">
+                                    <DataAnnotationsValidator />
+                                    <div class="col-md-4">
+                                        <InputText class="form-control" aria-label="Ingredient name" @bind-Value="editForm.Name" />
+                                        <ValidationMessage For="() => editForm.Name" />
+                                    </div>
+                                    <div class="col-md-5">
+                                        <InputText class="form-control" aria-label="Ingredient feed url" @bind-Value="editForm.Url" />
+                                        <ValidationMessage For="() => editForm.Url" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                        <button type="button" class="btn btn-link btn-sm" @onclick="CancelEdit">Cancel</button>
+                                    </div>
+                                </EditForm>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td>@ingredient.Title</td>
+                            <td>
+                                @if (ingredient.Url is not null)
+                                {
+                                    <a href="@ingredient.Url" target="_blank" rel="noopener noreferrer">@ingredient.Url</a>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => StartEdit(ingredient)">Edit</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => RemoveIngredient(ingredient)">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+
+    <h5>Add ingredient</h5>
+    <EditForm Model="newIngredient" OnValidSubmit="AddIngredient" class="row g-2">
+        <DataAnnotationsValidator />
+        <div class="col-md-4">
+            <InputText class="form-control" placeholder="Name" aria-label="New ingredient name" @bind-Value="newIngredient.Name" />
+            <ValidationMessage For="() => newIngredient.Name" />
+        </div>
+        <div class="col-md-5">
+            <InputText class="form-control" placeholder="https://example.com/feed.xml" aria-label="New ingredient feed url" @bind-Value="newIngredient.Url" />
+            <ValidationMessage For="() => newIngredient.Url" />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary">Add ingredient</button>
+        </div>
+    </EditForm>
+
+    <p class="mt-4"><a href="">Back to my recipes</a></p>
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    private RecipeModel? recipe;
+    private bool loading = true;
+    private string? message;
+    private string? error;
+
+    private RecipeForm recipeForm = new();
+    private IngredientForm newIngredient = new();
+    private IngredientForm editForm = new();
+    private string? editingId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        await Load();
+        loading = false;
+    }
+
+    private async Task Load()
+    {
+        recipe = await FindAllowed();
+        recipeForm = new RecipeForm { Title = recipe?.Title ?? string.Empty, Description = recipe?.Description };
+    }
+
+    /// <summary>
+    /// The recipe, if the chef may work on it. Others get the same answer as for a recipe that doesn't exist.
+    /// </summary>
+    private async Task<RecipeModel?> FindAllowed()
+    {
+        var found = await RecipeQueries.Get(Id);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var chef = await CurrentChef.Get();
+        return chef.MayWorkOn(found.AuthorId) ? found : null;
+    }
+
+    private Task SaveRecipe()
+    {
+        var title = recipeForm.Title;
+        var description = recipeForm.Description;
+        return Run("Recipe saved.", r => r.Rename(title), r => r.ChangeDescription(description));
+    }
+
+    private async Task AddIngredient()
+    {
+        var ingredientId = ObjectId.GenerateNewId().ToString();
+        var name = newIngredient.Name;
+        var url = newIngredient.Url;
+
+        if (await Run("Ingredient added.", r => r.AddIngredient(ingredientId, name, url)))
+        {
+            newIngredient = new IngredientForm();
+        }
+    }
+
+    private void StartEdit(IngredientModel ingredient)
+    {
+        editingId = ingredient.Id;
+        editForm = new IngredientForm { Name = ingredient.Title ?? string.Empty, Url = ingredient.Url?.ToString() ?? string.Empty };
+    }
+
+    private void CancelEdit() => editingId = null;
+
+    private async Task SaveIngredient()
+    {
+        var ingredientId = editingId!;
+        var name = editForm.Name;
+        var url = editForm.Url;
+
+        if (await Run("Ingredient saved.", r => r.ChangeIngredient(ingredientId, name, url)))
+        {
+            editingId = null;
+        }
+    }
+
+    private async Task RemoveIngredient(IngredientModel ingredient)
+    {
+        var ingredientId = ingredient.Id!;
+        await Run("Ingredient removed.", r => r.RemoveIngredient(ingredientId));
+    }
+
+    /// <summary>
+    /// Runs the commands one after the other (each is one update of the recipe) and shows the outcome.
+    /// </summary>
+    private async Task<bool> Run(string success, params Action<Recipe>[] commands)
+    {
+        message = null;
+        error = null;
+        try
+        {
+            var chef = await CurrentChef.Get();
+            if (await FindAllowed() is null)
+            {
+                throw new RecipeNotFoundException(Id);
+            }
+
+            var actor = new EventMetadata(chef.Id);
+            foreach (var command in commands)
+            {
+                await Recipes.Update(Id, actor, command);
+            }
+
+            message = success;
+            return true;
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+        catch (ConcurrencyException)
+        {
+            error = "Somebody changed this recipe at the same time. The current state is shown, please try again.";
+            return false;
+        }
+        catch (RecipeNotFoundException)
+        {
+            error = "This recipe doesn't exist (anymore).";
+            return false;
+        }
+        finally
+        {
+            await Load();
+        }
+    }
+}

@@ -14,7 +14,8 @@ builder.Services.AddDbContext<FeedKitchenDbContext>(
     contextLifetime: ServiceLifetime.Transient,
     optionsLifetime: ServiceLifetime.Transient);
 builder.EnrichMongoDbContext<FeedKitchenDbContext>();
-builder.Services.AddTransient<RecipeRepository>();
+builder.AddMongoDBClient("feedkitchen");
+builder.Services.AddRecipeQueries();
 builder.Services.AddTransient<MenuRepository>();
 
 // add background worker
