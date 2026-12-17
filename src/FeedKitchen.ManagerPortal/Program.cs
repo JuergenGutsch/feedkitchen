@@ -10,7 +10,11 @@ builder.AddServiceDefaults();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddDbContext<FeedKitchenDbContext>(options => options.UseSqlServer("sql"));
+builder.AddMongoDbContext<FeedKitchenDbContext>("feedkitchen");
+
+// authentication and authorization services are required by UseAuthentication/UseAuthorization
+builder.Services.AddAuthentication();
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 

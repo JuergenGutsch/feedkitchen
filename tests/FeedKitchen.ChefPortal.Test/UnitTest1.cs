@@ -1,10 +1,9 @@
-using Xunit;
 
 namespace FeedKitchen.ManagerPortal.Test;
 
 public class UnitTest1
 {
-    [Fact]
+    [Test]
     public void Test1()
     {
 

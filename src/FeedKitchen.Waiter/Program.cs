@@ -29,7 +29,7 @@ builder.Services.Configure<KestrelServerOptions>(options =>
     options.AllowSynchronousIO = true;
 });
 
-builder.Services.AddDbContext<FeedKitchenDbContext>(options => options.UseSqlServer("sql"));
+builder.AddMongoDbContext<FeedKitchenDbContext>("feedkitchen");
 builder.Services.AddScoped<RecipeRepository>();
 
 var app = builder.Build();

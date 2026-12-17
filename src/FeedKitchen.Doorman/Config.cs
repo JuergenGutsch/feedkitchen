@@ -1,4 +1,4 @@
-﻿// Copyright (c) Duende Software. All rights reserved.
+// Copyright (c) Duende Software. All rights reserved.
 // See LICENSE in the project root for license information.
 
 
@@ -22,6 +22,8 @@ public static class Config
             new ApiScope("scope1"),
             new ApiScope("scope2"),
         };
+
+    public static IEnumerable<ApiResource> ApiResources => Array.Empty<ApiResource>();
 
     public static IEnumerable<Client> Clients =>
         new Client[]

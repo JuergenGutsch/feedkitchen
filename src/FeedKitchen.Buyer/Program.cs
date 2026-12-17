@@ -8,9 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddDbContext<FeedKitchenDbContext>(
-    options => options.UseSqlServer("sql"),
+    options => options.UseMongoDB(
+        builder.Configuration.GetConnectionString("feedkitchen")!,
+        "feedkitchen"),
     contextLifetime: ServiceLifetime.Transient,
     optionsLifetime: ServiceLifetime.Transient);
+builder.EnrichMongoDbContext<FeedKitchenDbContext>();
 builder.Services.AddTransient<RecipeRepository>();
 builder.Services.AddTransient<MenuRepository>();
 

@@ -5,13 +5,12 @@ using FluentAssertions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Xunit;
 
 namespace FeedKitchen.Buyer.Tests;
 
 public class FeedExtensionsTests
 {
-    [Fact]
+    [Test]
     public void Convert_FeedItemToFixing_Test()
     {
         // Arrange
@@ -39,7 +38,7 @@ public class FeedExtensionsTests
         };
 
         // Act
-        var actual = feedItem.Convert(0);
+        var actual = feedItem.Convert("recipe");
 
         // Assert
 
@@ -56,7 +55,7 @@ public class FeedExtensionsTests
 
     }
 
-    [Fact]
+    [Test]
     public void Convert_FeedItemsToFixings_Test()
     {
         // Arrange
@@ -98,7 +97,7 @@ public class FeedExtensionsTests
         });
 
         // Act
-        var actual = feedItems.Convert(0);
+        var actual = feedItems.Convert("recipe");
 
         // Assert
         actual.Count().Should().Be(expected.Count());

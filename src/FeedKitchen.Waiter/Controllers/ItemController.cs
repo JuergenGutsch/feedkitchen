@@ -1,4 +1,4 @@
-﻿using FeedKitchen.Repositories;
+using FeedKitchen.Repositories;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FeedKitchen.Waiter.Controllers;
@@ -11,7 +11,7 @@ public class ItemController(
     : ControllerBase
 {
     [HttpGet("{menuId}/{itemId}/{urlPart}")]
-    public async Task<ActionResult<object>> Item(int menuId, int itemId, string urlPart)
+    public async Task<ActionResult<object>> Item(string menuId, string itemId, string urlPart)
     {
         _logger.LogInformation("Item '{MenuId}/{ItemId}/{UrlPart}'", menuId, itemId, urlPart);
 
@@ -27,7 +27,7 @@ public class ItemController(
         }
     }
 
-    private async Task<string?> LoadLink(int menuId, int itemId, string urlPart)
+    private async Task<string?> LoadLink(string menuId, string itemId, string urlPart)
     {
         var recipe = await _repository.Load(menuId);
         if (recipe is null)

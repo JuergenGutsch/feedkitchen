@@ -1,10 +1,9 @@
-using Xunit;
 
 namespace FeedKitchen.WaiterApp.Test;
 
 public class EnumerableExtensionsTests
 {
-    [Fact]
+    [Test]
     public void Test1()
     {
 

@@ -4,11 +4,15 @@
 
 using Duende.IdentityServer;
 using FeedKitchen.Doorman;
-using IdentityServerHost.Quickstart.UI;
+using FeedKitchen.Doorman.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.AddMongoDBClient("feedkitchen");
+builder.Services.AddSingleton<MongoUserStore>();
+builder.Services.AddTransient<DoormanSeeder>();
 
 builder.Services.AddControllersWithViews();
 
@@ -22,10 +26,11 @@ builder.Services.AddIdentityServer(options =>
     // see https://docs.duendesoftware.com/identityserver/v5/fundamentals/resources/
     options.EmitStaticAudienceClaim = true;
 })
-    .AddTestUsers(TestUsers.Users)
-    .AddInMemoryIdentityResources(Config.IdentityResources)
-    .AddInMemoryApiScopes(Config.ApiScopes)
-    .AddInMemoryClients(Config.Clients);
+    .AddClientStore<MongoClientStore>()
+    .AddResourceStore<MongoResourceStore>()
+    .AddPersistedGrantStore<MongoPersistedGrantStore>()
+    .AddSigningKeyStore<MongoSigningKeyStore>()
+    .AddProfileService<MongoProfileService>();
 
 builder.Services.AddAuthentication()
     .AddGoogle(options =>
@@ -40,6 +45,9 @@ builder.Services.AddAuthentication()
     });
 
 var app = builder.Build();
+
+// add the default clients, resources and demo users that are missing in the database
+await app.Services.GetRequiredService<DoormanSeeder>().SeedAsync();
 
 app.MapDefaultEndpoints();
 

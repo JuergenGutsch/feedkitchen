@@ -1,6 +1,0 @@
-﻿CREATE TABLE [dbo].[Authors]
-(
-	[Id] BIGINT IDENTITY(1,1) PRIMARY KEY,
-    [Name] NVARCHAR(500) NOT NULL, 
-    [Email] NVARCHAR(500) NOT NULL
-)

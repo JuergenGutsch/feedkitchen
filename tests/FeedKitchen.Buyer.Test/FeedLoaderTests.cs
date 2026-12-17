@@ -3,13 +3,12 @@ using FeedKitchen.Shared.Models;
 using FluentAssertions;
 using System;
 using System.Threading.Tasks;
-using Xunit;
 
 namespace FeedKitchen.IngredientsBuyer.Test;
 
 public class FeedLoaderTests
 {
-    [Fact]
+    [Test]
     public async Task LoadAtomTest()
     {
         var ingredient = new IngredientModel
@@ -17,7 +16,7 @@ public class FeedLoaderTests
             Url = new Uri("http://asp.net-hacker.rocks/atom.xml")
         };
 
-        var fixings = await IngredientExtensions.Buy(ingredient, new RecipeModel { Id = 0 });
+        var fixings = await IngredientExtensions.Buy(ingredient, new RecipeModel { Id = "recipe" });
 
         fixings.Should().NotBeEmpty();
     }

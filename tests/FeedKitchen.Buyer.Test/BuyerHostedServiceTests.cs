@@ -1,13 +1,11 @@
 using FeedKitchen.Repositories;
 using FeedKitchen.Shared.Models;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NSubstitute;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Xunit;
 
 namespace FeedKitchen.Buyer.Tests;
 
@@ -19,14 +17,15 @@ public class BuyerHostedServiceTests
 
     public BuyerHostedServiceTests()
     {
-        var loggerSub = Substitute.For<ILogger<IngredientRepository>>();
-
-        _recipeRepositorySub = Substitute.For<RecipeRepository>((SqlConnection)null, loggerSub);
-        _menuRepositorySub = Substitute.For<MenuRepository>((SqlConnection)null, loggerSub);
+        // the repositories are only substituted, so the DbContext is never used
+        _recipeRepositorySub = Substitute.For<RecipeRepository>(
+            null!, Substitute.For<ILogger<RecipeRepository>>());
+        _menuRepositorySub = Substitute.For<MenuRepository>(
+            null!, Substitute.For<ILogger<MenuRepository>>());
         _loggerSub = Substitute.For<ILogger<BuyerHostedService>>();
     }
 
-    [Fact]
+    [Test]
     public async Task DoWork_ShouldCallExpectedMethods()
     {
         // Arrange
@@ -41,6 +40,7 @@ public class BuyerHostedServiceTests
 
         // Assert
         await _recipeRepositorySub.Received(1).LoadActiveRecipes();
-        await _menuRepositorySub.ReceivedWithAnyArgs().StoreFixings(default, default);
+        // no recipes loaded, so nothing is bought or stored (buying fetches real feeds over HTTP)
+        await _menuRepositorySub.DidNotReceiveWithAnyArgs().StoreFixings(default!, default!);
     }
 }

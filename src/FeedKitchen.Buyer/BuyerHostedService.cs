@@ -1,4 +1,4 @@
-﻿using FeedKitchen.Buyer.Extensions;
+using FeedKitchen.Buyer.Extensions;
 using FeedKitchen.Repositories;
 
 namespace FeedKitchen.Buyer;
@@ -36,8 +36,9 @@ public class BuyerHostedService(
                 }
             }
         }
-        catch (OperationCanceledException ex)
+        catch (Exception ex)
         {
+            // DoWork is async void: an unhandled exception here would crash the whole process
             _logger.LogError(ex, "An Error happened");
             return;
         }

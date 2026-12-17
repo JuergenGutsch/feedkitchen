@@ -1,4 +1,4 @@
-﻿using FeedKitchen.Shared.Extensions;
+using FeedKitchen.Shared.Extensions;
 using FeedKitchen.Shared.Models;
 using System.ServiceModel.Syndication;
 
@@ -38,7 +38,7 @@ public static class MenuExtensions
         return feed;
     }
 
-    public static Uri SetKitchenUrl(this FixingModel ingredient, long menuId)
+    public static Uri SetKitchenUrl(this FixingModel ingredient, string? menuId)
     {
         var linkItems = ingredient.Link.Segments;
         var lpathItem = linkItems[linkItems.Length - 1];

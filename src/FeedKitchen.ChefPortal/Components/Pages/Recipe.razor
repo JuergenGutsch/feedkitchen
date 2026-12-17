@@ -1,4 +1,4 @@
-@page "/recipe/{id:long}"
+@page "/recipe/{id}"
 
 @using FeedKitchen.Repositories
 @using FeedKitchen.Shared.Models
@@ -6,7 +6,7 @@
 
 @code {
     [Parameter]
-    public long id { get; set; }
+    public string id { get; set; }
 
     private RecipeModel? recipe;
     private bool loading = true;

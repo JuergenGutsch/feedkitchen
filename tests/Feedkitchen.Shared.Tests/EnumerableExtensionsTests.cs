@@ -4,8 +4,8 @@ namespace FeedKitchen.Shared.Tests;
 
 public class EnumerableExtensionsTests
 {
-    [Fact]
-    public void ForEach_Action_Test()
+    [Test]
+    public async Task ForEach_Action_Test()
     {
         // Arrange
         var list = new List<int> { 1, 2, 3 };
@@ -16,11 +16,11 @@ public class EnumerableExtensionsTests
         list.ForEach(item => actual.Add(item + 1));
 
         // Assert
-        Assert.Equal(expected, actual);
+        await Assert.That(actual).IsEquivalentTo(expected);
     }
 
-    [Fact]
-    public void ForEach_Func_Test()
+    [Test]
+    public async Task ForEach_Func_Test()
     {
         // Arrange
         var list = new List<int> { 1, 2, 3 };
@@ -30,6 +30,6 @@ public class EnumerableExtensionsTests
         var actual = list.ForEach(item => item + 1);
 
         // Assert
-        Assert.Equal(expected, actual);
+        await Assert.That(actual).IsEquivalentTo(expected);
     }
 }

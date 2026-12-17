@@ -5,12 +5,12 @@ namespace FeedKitchen.Buyer.Extensions;
 
 public static class FeedExtensions
 {
-    public static IEnumerable<FixingModel> Convert(this Feed feed, long recipeId)
+    public static IEnumerable<FixingModel> Convert(this Feed feed, string? recipeId)
     {
         return feed.Items.Convert(recipeId);
     }
 
-    public static IEnumerable<FixingModel> Convert(this IEnumerable<FeedItem> items, long recipeId)
+    public static IEnumerable<FixingModel> Convert(this IEnumerable<FeedItem> items, string? recipeId)
     {
         foreach (var item in items)
         {
@@ -18,7 +18,7 @@ public static class FeedExtensions
         }
     }
 
-    public static FixingModel Convert(this FeedItem item, long recipeId)
+    public static FixingModel Convert(this FeedItem item, string? recipeId)
     {
         return new FixingModel
         {

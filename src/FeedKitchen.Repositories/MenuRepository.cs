@@ -1,5 +1,6 @@
-﻿using FeedKitchen.Entities.Models;
+using FeedKitchen.Entities.Models;
 using FeedKitchen.Shared.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FeedKitchen.Repositories;
@@ -19,27 +20,26 @@ public class MenuRepository
 
     public async Task<IEnumerable<MenuModel>> Menus()
     {
-        _logger.LogDebug("LoadActiveRecipes");
+        _logger.LogDebug("Loading menus");
 
-        var menus = _dbContext.Menus
+        var menus = await _dbContext.Menus
+            .AsNoTracking()
             .OrderByDescending(x => x.LastUpdate)
-            .Select(x => new MenuModel
-            {
-                Id = x.Id,
-                Author = new AuthorModel { Id = x.Author.Id, Name = x.Author.Name, Email = x.Author.Email },
-                Description = x.Description,
-                LastUpdate = x.LastUpdate,
-                Title = x.Title,
-                Url = new Uri(x.Url),
-            });
+            .ToListAsync();
 
-        return menus;
+        return menus.Select(x => new MenuModel
+        {
+            Id = x.Id.ToString(),
+            Author = new AuthorModel { Id = x.AuthorId.ToString(), Name = x.AuthorName, Email = x.AuthorEmail },
+            Description = x.Description,
+            LastUpdate = x.LastUpdate,
+            Title = x.Title,
+            Url = Uri.TryCreate(x.Url, UriKind.Absolute, out var url) ? url : null,
+        }).ToList();
     }
 
-    public async Task StoreFixings(RecipeModel recipe, IEnumerable<FixingModel> ingredients)
+    public virtual async Task StoreFixings(RecipeModel recipe, IEnumerable<FixingModel> ingredients)
     {
-        var sql = "INERT INTO Fixings ()";
-
         throw new NotImplementedException();
     }
 

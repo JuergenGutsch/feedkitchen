@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/FeedKitchen.AppHost/FeedKitchen.AppHost.csproj"
+  }
+}

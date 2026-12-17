@@ -2,7 +2,7 @@
 
 public class FixingModel
 {
-    public int Id { get; set; }
+    public string? Id { get; set; }
     public string? Title { get; set; }
     public Uri? Link { get; set; }
     public Uri? KitchenUri { get; set; }

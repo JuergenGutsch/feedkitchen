@@ -1,7 +1,8 @@
-﻿using FeedKitchen.Entities.Models;
+using FeedKitchen.Entities.Models;
 using FeedKitchen.Shared.Models;
-using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
 
 namespace FeedKitchen.Repositories;
 
@@ -22,132 +23,71 @@ public class RecipeRepository
     {
         _logger.LogDebug("Saving (update) recipe with Id={RecipeId}, Title={Title}", recipe.Id, recipe.Title);
 
-        var entity = await _dbContext.Recipes
-            .Include(r => r.Ingredients)
-            .FirstOrDefaultAsync(r => r.Id == recipe.Id);
+        if (!ObjectId.TryParse(recipe.Id, out var id))
+        {
+            _logger.LogWarning("Recipe id {RecipeId} is not valid.", recipe.Id);
+            return;
+        }
 
+        var entity = await _dbContext.Recipes.FirstOrDefaultAsync(r => r.Id == id);
         if (entity is null)
         {
             _logger.LogWarning("Recipe with Id={RecipeId} not found for update.", recipe.Id);
             return;
         }
 
-        // Update main properties
-        entity.Title = recipe.Title;
+        entity.Title = recipe.Title ?? entity.Title;
         entity.Description = recipe.Description;
-        entity.AuthorId = recipe.AuthorId;
+        if (ObjectId.TryParse(recipe.AuthorId, out var authorId))
+        {
+            entity.AuthorId = authorId;
+        }
         entity.LastUpdate = recipe.LastUpdate ?? DateTime.UtcNow;
 
-        // Update Ingredients
-        var modelIngredientIds = recipe.Ingredients.Select(i => i.Id).ToHashSet();
-
-        // Remove ingredients not in the model
-        var ingredientsToRemove = entity.Ingredients
-            .Where(ei => !modelIngredientIds.Contains(ei.Id))
-            .ToList();
-        foreach (var ing in ingredientsToRemove)
-        {
-            entity.Ingredients.Remove(ing);
-        }
-
-        // Update or add ingredients
-        foreach (var modelIng in recipe.Ingredients)
-        {
-            var existingIng = entity.Ingredients.FirstOrDefault(ei => ei.Id == modelIng.Id);
-            if (existingIng != null)
+        // Ingredients are embedded in the recipe: keep known ones, add new ones, drop the rest
+        var existing = entity.Ingredients.ToDictionary(i => i.Id.ToString());
+        entity.Ingredients = recipe.Ingredients
+            .Select(m =>
             {
-                existingIng.Name = modelIng.Title;
-                existingIng.Url = modelIng.Url?.ToString();
-            }
-            else
-            {
-                entity.Ingredients.Add(new Ingredient
+                if (m.Id is not null && existing.TryGetValue(m.Id, out var ingredient))
                 {
-                    Name = modelIng.Title,
-                    Url = modelIng.Url?.ToString()
-                });
-            }
-        }
+                    ingredient.Name = m.Title ?? ingredient.Name;
+                    ingredient.Url = m.Url?.ToString() ?? ingredient.Url;
+                    return ingredient;
+                }
+
+                return new Ingredient { Name = m.Title ?? string.Empty, Url = m.Url?.ToString() ?? string.Empty };
+            })
+            .ToList();
 
         await _dbContext.SaveChangesAsync();
 
-        _logger.LogDebug("SaveChanges (update) completed for recipe with Id={RecipeId}", entity.Id);
+        _logger.LogDebug("SaveChanges (update) completed for recipe with Id={RecipeId}", recipe.Id);
     }
 
-    public async Task<RecipeModel> Load(long recipeId)
+    public async Task<RecipeModel?> Load(string id)
     {
-        _logger.LogDebug("Loading recipe with Id={RecipeId}", recipeId);
+        _logger.LogDebug("Loading recipe with Id={RecipeId}", id);
+
+        if (!ObjectId.TryParse(id, out var recipeId))
+            return null;
 
         var recipe = await _dbContext.Recipes
             .AsNoTracking()
-            .Include(r => r.Author)
-            .Include(r => r.Ingredients)
             .FirstOrDefaultAsync(r => r.Id == recipeId);
 
-        if (recipe is null)
-            return null!;
-
-        return new RecipeModel
-        {
-            Id = recipe.Id,
-            Title = recipe.Title,
-            Description = recipe.Description,
-            AuthorId = recipe.AuthorId,
-            LastUpdate = recipe.LastUpdate,
-            Author = recipe.Author != null
-                ? new AuthorModel
-                {
-                    Id = recipe.Author.Id,
-                    Name = recipe.Author.Name,
-                    Email = recipe.Author.Email
-                }
-                : new AuthorModel(),
-            Ingredients = recipe.Ingredients?
-                .Select(i => new IngredientModel
-                {
-                    Id = i.Id,
-                    Title = i.Name,
-                    Url = new Uri(i.Url)
-                }).ToList() ?? new List<IngredientModel>()
-        };
+        return recipe is null ? null : (await ToModels([recipe], withIngredients: true)).Single();
     }
 
-    public async Task<RecipeModel> Load(string name)
+    public async Task<RecipeModel?> LoadByName(string name)
     {
         _logger.LogDebug("Loading recipe with Title={Title}", name);
 
         var recipe = await _dbContext.Recipes
             .AsNoTracking()
-            .Include(r => r.Author)
-            .Include(r => r.Ingredients)
             .FirstOrDefaultAsync(r => r.Title.Contains(name));
 
-        if (recipe is null)
-            return null!;
-
-        return new RecipeModel
-        {
-            Id = recipe.Id,
-            Title = recipe.Title,
-            Description = recipe.Description,
-            AuthorId = recipe.AuthorId,
-            LastUpdate = recipe.LastUpdate,
-            Author = recipe.Author != null
-                ? new AuthorModel
-                {
-                    Id = recipe.Author.Id,
-                    Name = recipe.Author.Name,
-                    Email = recipe.Author.Email
-                }
-                : new AuthorModel(),
-            Ingredients = recipe.Ingredients?
-                .Select(i => new IngredientModel
-                {
-                    Id = i.Id,
-                    Title = i.Name,
-                    Url = new Uri(i.Url)
-                }).ToList() ?? new List<IngredientModel>()
-        };
+        return recipe is null ? null : (await ToModels([recipe], withIngredients: true)).Single();
     }
 
     public async Task<IEnumerable<RecipeModel>> LoadAllRecipes()
@@ -156,57 +96,32 @@ public class RecipeRepository
 
         var recipes = await _dbContext.Recipes
             .AsNoTracking()
-            .Include(r => r.Author)
-            .Select(r => new RecipeModel
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Description = r.Description,
-                AuthorId = r.AuthorId,
-                LastUpdate = r.LastUpdate,
-                Author = r.Author != null
-                    ? new AuthorModel
-                    {
-                        Id = r.Author.Id,
-                        Name = r.Author.Name,
-                        Email = r.Author.Email
-                    }
-                    : new AuthorModel()
-                // Optionally map Ingredients, Fixings if needed
-            })
             .ToListAsync();
 
-        return recipes;
+        return await ToModels(recipes, withIngredients: false);
     }
 
     public async Task AddRecipe(RecipeModel recipe)
     {
         _logger.LogDebug("Adding recipe with Title={Title}", recipe.Title);
 
-        var authorId = recipe.AuthorId;
+        var authorId = ObjectId.TryParse(recipe.AuthorId, out var parsed) ? parsed : ObjectId.Empty;
 
-        // If AuthorId is not set, try to find or create the author from RecipeModel.Author
-        if (authorId == 0 && recipe.Author != null)
+        // If AuthorId is not set, find or create the author from RecipeModel.Author
+        if (authorId == ObjectId.Empty && recipe.Author is { } author)
         {
-            // Try to find an existing author by name and/or email
+            var email = author.Email;
+            var name = author.Name;
             var existingAuthor = await _dbContext.Authors
-                .FirstOrDefaultAsync(a =>
-                    (!string.IsNullOrEmpty(recipe.Author.Email) && a.Email == recipe.Author.Email) ||
-                    (!string.IsNullOrEmpty(recipe.Author.Name) && a.Name == recipe.Author.Name)
-                );
+                .FirstOrDefaultAsync(a => (email != null && a.Email == email) || (name != null && a.Name == name));
 
-            if (existingAuthor != null)
+            if (existingAuthor is not null)
             {
                 authorId = existingAuthor.Id;
             }
             else
             {
-                // Create new author
-                var newAuthor = new Author
-                {
-                    Name = recipe.Author.Name,
-                    Email = recipe.Author.Email
-                };
+                var newAuthor = new Author { Name = name ?? string.Empty, Email = email ?? string.Empty };
                 _dbContext.Authors.Add(newAuthor);
                 await _dbContext.SaveChangesAsync();
                 authorId = newAuthor.Id;
@@ -215,16 +130,13 @@ public class RecipeRepository
 
         var entity = new Recipe
         {
-            Title = recipe.Title,
+            Title = recipe.Title ?? string.Empty,
             Description = recipe.Description,
             AuthorId = authorId,
             LastUpdate = recipe.LastUpdate ?? DateTime.UtcNow,
-            Ingredients = recipe.Ingredients?
-                .Select(i => new Ingredient
-                {
-                    Name = i.Title,
-                    Url = i.Url?.ToString()
-                }).ToList() ?? new List<Ingredient>()
+            Ingredients = recipe.Ingredients
+                .Select(i => new Ingredient { Name = i.Title ?? string.Empty, Url = i.Url?.ToString() ?? string.Empty })
+                .ToList()
         };
 
         _dbContext.Recipes.Add(entity);
@@ -233,34 +145,50 @@ public class RecipeRepository
         _logger.LogDebug("Recipe added with generated Id={RecipeId}", entity.Id);
     }
 
-    public async Task<IEnumerable<RecipeModel>> LoadActiveRecipes()
+    public virtual async Task<IEnumerable<RecipeModel>> LoadActiveRecipes()
     {
         _logger.LogDebug("Loading active recipes");
 
         var recipes = await _dbContext.Recipes
             .AsNoTracking()
-            .Include(r => r.Author)
             // Add any filtering for "active" recipes if needed
             .OrderByDescending(r => r.LastUpdate)
-            .Select(r => new RecipeModel
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Description = r.Description,
-                AuthorId = r.AuthorId,
-                LastUpdate = r.LastUpdate,
-                Author = r.Author != null
-                    ? new AuthorModel
-                    {
-                        Id = r.Author.Id,
-                        Name = r.Author.Name,
-                        Email = r.Author.Email
-                    }
-                    : new AuthorModel()
-                // Optionally map Ingredients, Fixings if needed
-            })
             .ToListAsync();
 
-        return recipes;
+        // the buyer needs the ingredients to know what to buy
+        return await ToModels(recipes, withIngredients: true);
+    }
+
+    private async Task<List<RecipeModel>> ToModels(List<Recipe> recipes, bool withIngredients)
+    {
+        // MongoDB has no joins: load the authors of all recipes with one query
+        var authorIds = recipes.Select(r => r.AuthorId).Distinct().ToList();
+        var authors = await _dbContext.Authors
+            .AsNoTracking()
+            .Where(a => authorIds.Contains(a.Id))
+            .ToListAsync();
+        var authorsById = authors.ToDictionary(a => a.Id);
+
+        return recipes.Select(r => new RecipeModel
+        {
+            Id = r.Id.ToString(),
+            Title = r.Title,
+            Description = r.Description,
+            AuthorId = r.AuthorId.ToString(),
+            LastUpdate = r.LastUpdate,
+            Author = authorsById.TryGetValue(r.AuthorId, out var author)
+                ? new AuthorModel { Id = author.Id.ToString(), Name = author.Name, Email = author.Email }
+                : new AuthorModel(),
+            Ingredients = withIngredients
+                ? r.Ingredients
+                    .Select(i => new IngredientModel
+                    {
+                        Id = i.Id.ToString(),
+                        Title = i.Name,
+                        Url = Uri.TryCreate(i.Url, UriKind.Absolute, out var url) ? url : null
+                    })
+                    .ToList()
+                : []
+        }).ToList();
     }
 }
