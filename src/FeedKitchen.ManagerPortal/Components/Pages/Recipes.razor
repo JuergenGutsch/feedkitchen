@@ -1,0 +1,57 @@
+@page "/recipes"
+@attribute [Authorize(Roles = ManagerRole.Name)]
+
+@using FeedKitchen.Repositories.Recipes
+@using FeedKitchen.Shared.Models
+@inject IRecipeQueries RecipeQueries
+
+<PageTitle>Recipes</PageTitle>
+
+<h1>Recipes</h1>
+
+<p>All recipes of all chefs, with their authors.</p>
+
+@if (recipes is null)
+{
+    <p>Loading recipes...</p>
+}
+else if (recipes.Count == 0)
+{
+    <p>No recipes found.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Email</th>
+                <th>Description</th>
+                <th>Last update</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var recipe in recipes)
+            {
+                <tr>
+                    <td>@recipe.Title</td>
+                    <td>@(recipe.Author.Name ?? "(unknown)")</td>
+                    <td>@recipe.Author.Email</td>
+                    <td>@recipe.Description</td>
+                    <td>@recipe.LastUpdate</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="text-muted">@recipes.Count recipes by @recipes.Select(r => r.AuthorId).Distinct().Count() authors.</p>
+}
+
+@code {
+    private IReadOnlyList<RecipeModel>? recipes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipes = await RecipeQueries.GetAll();
+    }
+}

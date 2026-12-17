@@ -1,0 +1,12 @@
+@page "/access-denied"
+
+<PageTitle>Managers only</PageTitle>
+
+<h1>Managers only</h1>
+
+<p>You are signed in, but only managers can use the Manager Portal.</p>
+
+<form method="post" action="logout">
+    <AntiforgeryToken />
+    <button type="submit" class="btn btn-primary">Sign out</button>
+</form>

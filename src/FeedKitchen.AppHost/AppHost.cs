@@ -13,6 +13,7 @@ var doorman = builder.AddDotnetProject("FeedKitchen-Doorman", "../FeedKitchen.Do
 
 builder.AddDotnetProject("FeedKitchen-ManagerPortal", "../FeedKitchen.ManagerPortal/FeedKitchen.ManagerPortal.csproj")
     .WithReference(database)
+    .WithEnvironment("Doorman__Authority", doorman.GetEndpoint("https"))
     .WaitFor(database)
     .WaitFor(doorman)
     .WithHttpHealthCheck("/health");

@@ -35,6 +35,8 @@ builder.Services.AddRecipeQueries();
 
 var app = builder.Build();
 
+await app.Services.CatchUpRecipes();
+
 app.MapDefaultEndpoints();
 
 if (app.Environment.IsDevelopment())

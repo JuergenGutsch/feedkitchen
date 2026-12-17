@@ -166,6 +166,25 @@ public class RecipeProjectionTests
     }
 
     [Test]
+    public async Task CatchUp_InParallel_WithALongStream_NeverGivesUpWhileOthersMakeProgress()
+    {
+        var (store, projection, db) = await Setup();
+        var events = new List<RecipeEvent> { new RecipeCreated(RecipeId, AuthorId, "My Blogs", null) };
+        events.AddRange(Enumerable.Range(1, 40).Select(i => new RecipeRenamed($"Title {i}")));
+        await AppendAll(store, RecipeId, events.ToArray());
+
+        for (var round = 0; round < 3; round++)
+        {
+            await db.DropCollectionAsync("recipes");
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => projection.CatchUp(RecipeId))));
+        }
+
+        var doc = await ReadDocument(db);
+        doc["version"].AsInt32.Should().Be(41);
+        doc["title"].AsString.Should().Be("Title 40");
+    }
+
+    [Test]
     public async Task CatchUp_WithoutEvents_CreatesNothing()
     {
         var (_, projection, db) = await Setup();

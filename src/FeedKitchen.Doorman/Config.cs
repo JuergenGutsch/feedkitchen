@@ -86,12 +86,12 @@ public static class Config
                     IdentityServerConstants.StandardScopes.OfflineAccess
                 }
             },
-            // cookportal
+            // managerportal
             new Client
             {
-                ClientName = "cookportal_client",
-                ClientId = "cookportal_client",
-                ClientSecrets = {new Secret("cookportal_client_secret".Sha256()) },
+                ClientName = "managerportal_client",
+                ClientId = "managerportal_client",
+                ClientSecrets = {new Secret("managerportal_client_secret".Sha256()) },
                 AllowedGrantTypes = GrantTypes.Code,
                 RequirePkce = true,
                 RequireClientSecret = true,
@@ -100,15 +100,17 @@ public static class Config
                 UpdateAccessTokenClaimsOnRefresh = true,
                 AlwaysIncludeUserClaimsInIdToken = true,
                 RedirectUris = {
-                    "https://localhost:5003/signin-oidc",
+                    "https://localhost:7076/signin-oidc",
                 },
                 PostLogoutRedirectUris = {
-                    "https://localhost:5003/signout-callback-oidc",
+                    "https://localhost:7076/signout-callback-oidc",
                 },
                 AllowedScopes = new List<string>
                 {
                     IdentityServerConstants.StandardScopes.OpenId,
                     IdentityServerConstants.StandardScopes.Profile,
+                    IdentityServerConstants.StandardScopes.Email,
+                    "roles",
                     IdentityServerConstants.StandardScopes.OfflineAccess
                 }
             }

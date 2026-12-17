@@ -56,4 +56,15 @@ public class SeedTests
         roles.UserClaims.Should().Equal(JwtClaimTypes.Role);
         Config.IdentityResources.Select(r => r.Name).Should().Contain("email");
     }
+
+    [Test]
+    public void ManagerPortalClient_RunsOnTheAspirePort_AndMayAskForEmailAndRoles()
+    {
+        var client = Config.Clients.Single(c => c.ClientId == "managerportal_client");
+
+        client.RedirectUris.Should().Contain("https://localhost:7076/signin-oidc");
+        client.PostLogoutRedirectUris.Should().Contain("https://localhost:7076/signout-callback-oidc");
+        client.AllowedScopes.Should().Contain(["openid", "profile", "email", "roles"]);
+        client.RequirePkce.Should().BeTrue();
+    }
 }

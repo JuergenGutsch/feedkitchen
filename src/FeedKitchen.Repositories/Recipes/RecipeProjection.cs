@@ -45,12 +45,21 @@ public class RecipeProjection : IRecipeProjection
 
     public async Task CatchUp(string recipeId, CancellationToken cancellationToken = default)
     {
-        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        // An attempt only fails when somebody else moved the document forward, so as long as the version keeps
+        // advancing between attempts the others are doing the work and we simply look again. Only attempts that
+        // get nowhere count towards giving up.
+        var lastVersion = -1;
+        var stalled = 0;
+
+        while (stalled < MaxAttempts)
         {
             var current = await _recipes
                 .Find(r => r.Id == recipeId)
                 .Project(r => r.Version)
                 .FirstOrDefaultAsync(cancellationToken);
+
+            stalled = current == lastVersion ? stalled + 1 : 0;
+            lastVersion = current;
 
             var events = await _eventStore.Load(recipeId, current, cancellationToken);
             if (events.Count == 0)
@@ -76,7 +85,7 @@ public class RecipeProjection : IRecipeProjection
         }
 
         throw new InvalidOperationException(
-            $"The read model of recipe '{recipeId}' could not be brought up to date after {MaxAttempts} attempts.");
+            $"The read model of recipe '{recipeId}' could not be brought up to date after {MaxAttempts} attempts without progress.");
     }
 
     public async Task Rebuild(string recipeId, CancellationToken cancellationToken = default)

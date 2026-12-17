@@ -58,6 +58,7 @@ builder.Services.AddCascadingAuthenticationState();
 var app = builder.Build();
 
 await app.Services.EnsureRecipeStore();
+await app.Services.CatchUpRecipes();
 
 app.MapDefaultEndpoints();
 

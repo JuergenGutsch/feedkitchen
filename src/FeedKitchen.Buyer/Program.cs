@@ -23,6 +23,8 @@ builder.Services.AddHostedService<BuyerHostedService>();
 
 var app = builder.Build();
 
+await app.Services.CatchUpRecipes();
+
 app.MapDefaultEndpoints();
 
 app.MapGet("/", () => "Nothing to see here!");
